@@ -1,56 +1,61 @@
-# Welcome to your Expo app 👋
+# ALO — Stories of Africa
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Folktales, animal tales, legends, fables, history & wars, politics, myths, culture and proverbs.
+Users share stories/proverbs, write blog posts on their profile, earn badges and earn money from reads.
 
-## Get started
+**Stack:** Expo (React Native + TypeScript, Expo Router) · Supabase (auth, Postgres, storage) · EAS for App Store / Play Store builds.
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
+## 1. Run it (demo mode — no backend needed)
 ```bash
-npm run reset-project
+npm install
+npx expo start
+```
+Scan the QR with **Expo Go** on your phone. Without `.env` the app runs on built-in demo content.
+
+## 2. Connect Supabase
+1. Create a project at supabase.com
+2. SQL Editor → paste all of `supabase/schema.sql` → Run
+3. `cp .env.example .env` and fill in URL + anon key
+4. Restart: `npx expo start -c`
+5. Sign up in the app, then make yourself admin:
+   ```sql
+   update profiles set is_admin = true where username = 'your_username';
+   ```
+6. Approve submissions: `update stories set status = 'published' where id = '...';` (admin screen is next on the roadmap)
+
+## 3. Ship to the stores
+```bash
+npm i -g eas-cli
+eas login
+eas build:configure
+eas build --platform android --profile preview   # APK to test on phones
+eas build --platform all --profile production     # store builds
+eas submit --platform ios
+eas submit --platform android
+```
+Needs: Apple Developer account ($99/yr) and Google Play Console ($25 once).
+Bundle IDs are set to `com.olohu.alo` in `app.json` — change if you want.
+
+## Structure
+```
+src/app/(tabs)/   index (home) · explore · create (share) · proverbs · profile
+src/app/story/[id].tsx    reader (likes, reads, share)
+src/app/category/[slug]   category list
+src/app/auth.tsx          sign in / sign up
+src/lib/api.ts            data layer (Supabase or demo)
+src/lib/seed.ts           demo stories & proverbs (original retellings)
+supabase/schema.sql       tables, RLS, badges, earnings, triggers
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## How earning works (v1)
+- Each unique read of a published story → author gets 1 point + ₦5 in `earnings` (pending). Change the 500 (kobo) in `record_read`.
+- Publishing → +10 points. Badges auto-award via `check_badges`.
+- Payouts: add Paystack/Flutterwave transfers later (Supabase Edge Function).
 
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Roadmap
+- Admin moderation screen
+- Audio narration (record/upload) — big for oral tradition
+- Local languages (Yoruba, Igbo, Hausa, Swahili, Zulu…)
+- Paystack payouts + tips + premium stories
+- Offline reading, push notifications (proverb of the day)
+- Kids mode
